@@ -1,0 +1,66 @@
+name: Feature request
+description: Propose a concrete improvement or new capability for the Falcon for Tinkerglass mod.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or limitation
+      description: What does the current code do today, and why is that insufficient?
+      placeholder: Describe the concrete limitation, not a broad wish.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: What should change, and which files/components are involved?
+      placeholder: Describe the behavior, transport, video path or docs change.
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - falcon_core (SBI, RS FEC, AU assembly, TLM2, MSP OSD)
+        - flc_replay transport
+        - tcp_bridge transport
+        - devourer_usb transport (Phase 1)
+        - sparrow2_sdr transport (Phase 2)
+        - video/HAL path or GUI lease
+        - manifest, contract or build/pack
+        - documentation
+        - other
+    validations:
+      required: true
+  - type: textarea
+    id: testing
+    attributes:
+      label: How can this be verified?
+      description: Which host tests (-DTG_HOST), golden replay checks, pack checks or RAM-only device tests would prove it works?
+      placeholder: Host test in tests/test_host.c; golden replay; pnpm tg dev pack; RAM-only pnpm tg dev push falcon analog --preview.
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety and compatibility
+      options:
+        - label: This proposal adds no dji_glasses hooks and keeps the core.display GUI lease releasing on exit, Back and crash.
+          required: true
+        - label: This proposal is testable RAM-only and does not write or remount /system or /vendor or disable dm-verity.
+          required: true
+        - label: This proposal links only libdl.so, libm.so and libc.so, adds no TEXTREL and stays well under 3 MiB.
+          required: true
+        - label: I understand that wire-format changes start in falcon-fpv and must be synced here with scripts/sync_falcon_libs.sh and FALCON_PIN.txt.
+          required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional. Existing flags, transports or workarounds you tried.
+    validations:
+      required: false

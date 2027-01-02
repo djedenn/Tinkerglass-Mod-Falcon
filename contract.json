@@ -1,0 +1,14 @@
+{
+  "falcon": {
+    "$comment": "Mod-private values for tinkerglass-mod-falcon. Run-dir files land in $TG_RUN_DIR; platform paths stay in tg_contract.h.",
+    "log_file": "falcon.log",
+    "lock_file": "falcon.lock",
+    "ready_file": "ready",
+    "capture_file": "capture.flc",
+    "tcp_port": 47800,
+    "panel_w": 1920,
+    "panel_h": 1080,
+    "hw_frames": 12,
+    "log_max_bytes": 262144
+  }
+}

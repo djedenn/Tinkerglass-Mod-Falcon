@@ -1,0 +1,97 @@
+name: Bug report
+description: Report a reproducible defect in the Falcon for Tinkerglass mod, build or docs.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include exploit details, device unlock material, personal captures or keys.
+        For security or device-safety issues, follow SECURITY.md instead.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is broken, and where?
+      placeholder: One or two concrete sentences.
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - falcon_core (SBI, RS FEC, AU assembly, TLM2, MSP OSD)
+        - flc_replay transport
+        - tcp_bridge transport
+        - video/HAL path or GUI lease
+        - manifest, contract or build/pack
+        - documentation
+        - other
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: Commit or version
+      description: Output of `git rev-parse --short HEAD` or the mod version.
+      placeholder: e59ef99 / 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Host OS/compiler for host tests, tinkerglass checkout, Android NDK, goggles firmware and how the mod was launched.
+      placeholder: Ubuntu 24.04 gcc 13, tinkerglass dev checkout, NDK r27, goggles zv902 01.00.1600, pnpm tg dev push falcon analog --preview.
+    validations:
+      required: true
+  - type: dropdown
+    id: verification_state
+    attributes:
+      label: How was this observed?
+      options:
+        - Host tests only (-DTG_HOST)
+        - Offline pack only (pnpm tg dev pack)
+        - RAM-only run on goggles (pnpm tg dev push falcon analog --preview)
+        - Persistent install on goggles
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands, flags, config values or capture details.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected result and actual result
+      placeholder: Expected ... / Actual ...
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs or evidence
+      description: Relevant log lines, host test output, status file or summary. Redact personal data.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues before opening this report.
+          required: true
+        - label: I tested RAM-only and did not modify or remount /system or /vendor or disable dm-verity.
+          required: true
+        - label: This report contains no secrets, keys or personal captures.
+          required: true

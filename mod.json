@@ -1,0 +1,265 @@
+{
+  "schema": 3,
+  "sdk": "^1.5.0",
+  "id": "falcon",
+  "name": "Falcon",
+  "version": "0.1.0",
+  "summary": "Falcon FPV HD video receiver for Goggles 3: H.265 on VIDEO0 with TLM2 telemetry and MSP OSD.",
+  "description": "Receives Falcon v2 (falcon-link) SBI frames on the Goggles 3 Sparrow2 radio via a strictly RX-only, RAM-only custom CEVA-XC DSP receiver (4-antenna coherent MRC + soft-LLR FBL2 + native zero-resample 10/20 MS/s) and ARM64 NEON IEEE 802.11n QC-LDPC, with DSP IQ front-end and unmodified radio_hook.bin fallback, or over usb_bulk / tcp_bridge / flc_replay. Recovers RS blocks with CRC16 salvage, clip-guarded AGC, SPS-driven VIDEO0/VC8000D decode, live diagnostics HUD, and Reset Optimal action.",
+  "authors": [
+    {
+      "name": "Falcon Project Contributors"
+    }
+  ],
+  "license": "AGPL-3.0-or-later",
+  "platforms": {
+    "zv902": ">=1.0.1600 <2.0.0"
+  },
+  "requires": {
+    "core.display": "^1.1.0",
+    "analog": ">=0.3.0 <1.0.0"
+  },
+  "maturity": "alpha",
+  "default": false,
+  "capabilities": [
+    "H.265 video on the VIDEO0 plane (<= 1920x1080, SPS-driven)",
+    "tg_popup overlay HUD card (logo, TLM2 bar, MSP OSD, idle/alert card)",
+    "reads the Back button (yields when Tinkerglass UI is busy)",
+    "Falcon TLM2 telemetry and MSP DisplayPort OSD parsing"
+  ],
+  "build": {
+    "bins": {
+      "falcon_rx": {
+        "src": [
+          "src/falcon_rx_main.c",
+          "src/falcon_core.c",
+          "src/falcon_h265_sps.c",
+          "src/falcon_rx_transport.c",
+          "src/transport_flc.c",
+          "src/transport_tcp.c",
+          "src/transport_usb.c",
+          "src/transport_sparrow2_sdr.c",
+          "src/sparrow2_s2_loader.c",
+          "src/transport_stubs.c",
+          "src/ofdm/ofdm_tables.c",
+          "src/ofdm/ofdm_squelch.c",
+          "src/ofdm/ofdm_resample.c",
+          "src/ofdm/ofdm_fft_eq.c",
+          "src/ofdm/ofdm_viterbi.c",
+          "src/ofdm/ofdm_ldpc.c",
+          "src/ofdm/ofdm_rx.c",
+          "tools/falcon_iq_cap/iq_cap_safety.c",
+          "tools/falcon_iq_cap/iq_cap_radio.c",
+          "src/falcon_gui_lease.c",
+          "src/falcon_hud.c",
+          "src/falcon_hud_analog.c",
+          "src/falcon_key.c",
+          "src/falcon_video_out.c",
+          "src/falcon_video_hw.c",
+          "third_party/falcon-link/src/falcon_link.c",
+          "third_party/falcon-link/src/crc16.c",
+          "third_party/falcon-link/src/rs_gf256.c"
+        ],
+        "include": [
+          "src",
+          "src/ofdm",
+          "tools/falcon_iq_cap",
+          "third_party/falcon-link/include"
+        ],
+        "cflags": [
+          "-O3",
+          "-march=armv8.2-a+dotprod+fp16"
+        ],
+        "libs": [
+          "dl",
+          "m"
+        ]
+      }
+    },
+    "images": {
+      "l1c_falcon.bin": {
+        "src": "fw/l1c_falcon.c",
+        "ld": "fw/l1c_falcon.ld",
+        "cflags": [
+          "-Wno-unused-function"
+        ],
+        "max": 65536
+      },
+      "ap_falcon.bin": {
+        "src": "fw/ap_falcon.c",
+        "ld": "fw/ap_falcon.ld",
+        "cflags": [
+          "-mfloat-abi=hard",
+          "-mfpu=fpv5-sp-d16",
+          "-O3",
+          "-Wno-unused-function"
+        ],
+        "max": 196608
+      }
+    }
+  },
+  "assets": [
+    "assets/icon.rgba",
+    "assets/dsp_boot.bin",
+    "assets/dsp_falcon_s1.bin"
+  ],
+  "menu": [
+    {
+      "label": "Falcon",
+      "subtitle": "Falcon FPV HD Video Receiver",
+      "icon": "assets/icon.rgba",
+      "run": "falcon_rx",
+      "args": [
+        "-b"
+      ],
+      "priority": 180,
+      "kind": "app",
+      "page_label": "Start"
+    },
+    {
+      "label": "Reset Optimal",
+      "subtitle": "Restore optimal G3 SDR defaults (ch 149, 10 MHz, AGC on, -5 dB, auto ant)",
+      "run": "falcon_rx",
+      "args": [
+        "--reset-defaults"
+      ],
+      "priority": 185,
+      "kind": "action",
+      "page_label": "Reset Optimal"
+    }
+  ],
+  "config": {
+    "channel": {
+      "type": "int",
+      "label": "5 GHz channel",
+      "default": 149,
+      "min": 94,
+      "max": 165,
+      "step": 1,
+      "help": "Sparrow2 Band-4 5 GHz channel (94..165, 5470..5825 MHz)."
+    },
+    "bw_mhz": {
+      "type": "enum",
+      "label": "Channel width (MHz)",
+      "default": "10",
+      "options": [
+        "10",
+        "20"
+      ],
+      "help": "Sparrow2 SDR baseband width."
+    },
+    "sdr_agc": {
+      "type": "int",
+      "label": "SDR live AGC (0=manual, 1=auto)",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "help": "Host-paced gapless Sparrow2 AGC (-20..+31 dB, IQP_F_FAST_GAIN OFF). Set 0 for fixed manual sdr_gain_db."
+    },
+    "sdr_gain_db": {
+      "type": "int",
+      "label": "Initial / manual gain (dB)",
+      "default": -5,
+      "min": -20,
+      "max": 31,
+      "step": 1,
+      "help": "Manual gain when sdr_agc=0, or initial seed gain when sdr_agc=1 (clamped to -20..+31 dB)."
+    },
+    "sdr_ant": {
+      "type": "int",
+      "label": "SDR antenna (-1=auto, 0-3)",
+      "default": -1,
+      "min": -1,
+      "max": 3,
+      "step": 1,
+      "help": "Antenna selection for Sparrow2 SDR: -1 = per-burst 4-ant non-clipping diversity, 0..3 = manual lock."
+    },
+    "sdr_engine": {
+      "type": "enum",
+      "label": "SDR radio engine",
+      "default": "auto",
+      "options": [
+        "auto",
+        "dsp_s2a",
+        "dsp",
+        "legacy"
+      ],
+      "help": "auto: custom CEVA-XC DSP receiver (4-ant MRC LLR) -> DSP IQ front-end -> legacy radio_hook.bin. dsp_s2a: require custom CEVA-XC DSP receiver. dsp: DSP IQ front-end. legacy: radio_hook.bin."
+    },
+    "ant_sides": {
+      "type": "enum",
+      "label": "G3 antenna sides",
+      "default": "foldout",
+      "options": [
+        "foldout",
+        "forehead"
+      ],
+      "help": "Goggles 3 6-antenna side switch: foldout (external) or forehead (headband)."
+    },
+    "preset": {
+      "type": "enum",
+      "label": "Falcon preset",
+      "default": "g3_sdr_1080",
+      "options": [
+        "racing",
+        "balanced",
+        "detail",
+        "long_range",
+        "g3_sdr",
+        "g3_sdr_1080",
+        "g3_sdr_1080p100",
+        "g3_sdr_1080p100_hq",
+        "g3_sdr_1080p90",
+        "g3_sdr_race",
+        "g3_sdr_lr"
+      ],
+      "help": "Hint for target preset. Actual decoder resolution is read dynamically from the H.265 SPS (streams > 1920x1080 are rejected cleanly)."
+    },
+    "osd_enabled": {
+      "type": "bool",
+      "label": "MSP DisplayPort OSD",
+      "default": true,
+      "help": "Parse stream-2 MSP DisplayPort payloads into the 53x20 OSD canvas."
+    },
+    "osd_diag": {
+      "type": "int",
+      "label": "HUD bar (0=Analog antennas, 1=Falcon diagnostics)",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "help": "1 = Falcon diagnostic stats bar (VTX/DEC FPS, resolution, MCS, kbps, p95 latency, drops, FCS %, MRC, VTX temp). 0 = Tinkerglass analog-style antenna strength HUD: 4 live Sparrow2 antenna bars plus compact channel, 10/20 MHz, SNR, FCS link and active/MRC readouts."
+    },
+    "rx_source": {
+      "type": "enum",
+      "label": "Receiver source",
+      "default": "sparrow2_sdr",
+      "options": [
+        "sparrow2_sdr",
+        "usb_bulk",
+        "tcp_bridge",
+        "flc_replay",
+        "rtl8812au"
+      ],
+      "help": "sparrow2_sdr: live onboard Goggles 3 Sparrow2 10 MHz OFDM receiver (default, zero external SDR). usb_bulk: Tinkerglass USB link stream 'falcon'. tcp_bridge: TCP 127.0.0.1:47800. flc_replay: paced $TG_RUN_DIR/demo.flc loop. rtl8812au: hardware-phase stub."
+    }
+  },
+  "home": {
+    "order": 40,
+    "glyph": "cast",
+    "idle": "Idle",
+    "hint": "Start from Mods",
+    "card": true,
+    "footer": "Falcon",
+    "logs": [
+      {
+        "label": "Falcon",
+        "file": "falcon.log"
+      }
+    ]
+  },
+  "page": {
+    "status": true
+  }
+}

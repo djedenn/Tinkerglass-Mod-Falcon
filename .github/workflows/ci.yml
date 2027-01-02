@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate mod.json (Schema 3, SDK ^1.5.0, <= 12 KiB)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re, struct
+          with open("mod.json", "r", encoding="utf-8") as f:
+              m = json.load(f)
+          missing = [k for k in ("id", "version", "platforms", "sdk", "requires") if k not in m]
+          assert not missing, f"mod.json missing required keys: {missing}"
+          assert m.get("schema") == 3, "mod.json schema must be 3"
+          assert m["sdk"] == "^1.5.0", f"expected sdk ^1.5.0, got {m['sdk']}"
+          compact = json.dumps(m, separators=(",", ":")).encode("utf-8")
+          assert len(compact) <= 12288, f"compact mod.json is {len(compact)} B (limit 12288)"
+          assert "preload" not in m.get("build", {}), "zero dji_glasses preload hooks allowed"
+          bins = m.get("build", {}).get("bins", {})
+          for bname, bcfg in bins.items():
+              assert "usbvideo" not in bcfg.get("use", []), f"{bname} must not use deleted usbvideo"
+          assert os.path.isfile("assets/icon.rgba"), "assets/icon.rgba missing"
+          raw = open("assets/icon.rgba", "rb").read()
+          magic, w, h = struct.unpack("<4sII", raw[:12])
+          assert magic == b"NC01" and w == 104 and h == 104 and len(raw) == 12 + w * h * 4, "bad icon.rgba"
+          assert m["requires"].get("core.display") == "^1.1.0", f"unexpected core.display req: {m['requires'].get('core.display')}"
+          assert m["requires"].get("analog") == ">=0.3.0 <1.0.0", f"unexpected analog req: {m['requires'].get('analog')}"
+          cfg = m.get("config", {})
+          assert isinstance(cfg, dict) and len(cfg) == 11, f"expected 11 settings, got {len(cfg)}"
+          label_re = re.compile(r"^[^\t\r\n|\u0000]{1,60}$")
+          for k, f in cfg.items():
+              assert isinstance(f, dict), f"config {k}: not an object"
+              label = f.get("label")
+              assert isinstance(label, str) and label_re.fullmatch(label), f"config {k}: bad label {label!r}"
+          strings = [k for k, v in cfg.items() if isinstance(v, dict) and v.get("type") == "string"]
+          assert len(strings) <= 6
+          se = cfg.get("sdr_engine", {})
+          assert se.get("default") == "auto" and se.get("options") == ["auto", "dsp_s2a", "dsp", "legacy"], f"bad sdr_engine: {se}"
+          asides = cfg.get("ant_sides", {})
+          assert asides.get("default") == "foldout" and asides.get("options") == ["foldout", "forehead"], f"bad ant_sides: {asides}"
+          assets = m.get("assets", [])
+          images = m.get("build", {}).get("images", {})
+          assert not any("radio_hook" in str(a) for a in assets), "radio_hook.bin must never be bundled in assets"
+          assert not any("radio_hook" in str(k) for k in images), "radio_hook.bin must never be in build.images"
+          for req_asset in ("assets/dsp_boot.bin", "assets/dsp_falcon_s1.bin"):
+              assert req_asset in assets and os.path.isfile(req_asset), f"missing {req_asset}"
+          for req_img in ("l1c_falcon.bin", "ap_falcon.bin"):
+              assert req_img in images, f"missing build.images[{req_img}]"
+          menu_labels = [e.get("label") for e in m.get("menu", [])]
+          assert "Reset Optimal" in menu_labels, f"Reset Optimal missing from menu: {menu_labels}"
+          rx = cfg.get("rx_source", {})
+          assert rx.get("default") == "sparrow2_sdr", f"unexpected rx_source default: {rx.get('default')}"
+          assert rx.get("options") == ["sparrow2_sdr", "usb_bulk", "tcp_bridge", "flc_replay", "rtl8812au"]
+          pr = cfg.get("preset", {})
+          assert pr.get("default") == "g3_sdr_1080", f"unexpected preset default: {pr.get('default')}"
+          for p in ("g3_sdr_1080", "g3_sdr_race", "g3_sdr_lr"):
+              assert p in pr.get("options", []), f"missing preset option {p}"
+          pin_path = "third_party/falcon-link/FALCON_PIN.txt"
+          assert os.path.isfile(pin_path), f"{pin_path} missing"
+          pin_text = open(pin_path, "r", encoding="utf-8").read()
+          assert not re.search(r"[A-Za-z]:[/\\](?:Users|Documents)|/mnt/[a-z]/|/home/[A-Za-z0-9_.-]+", pin_text), f"local path leaked in {pin_path}"
+          print(f"mod.json OK: schema 3, sdk={m['sdk']}, compact={len(compact)} B, icon={len(raw)} B, settings={len(cfg)}, pin clean")
+          PY
+
+      - name: Zero-TX hardware safety check
+        shell: bash
+        run: python3 tests/check_zero_tx.py
+
+      - name: Host tests (-DTG_HOST, -Wall -Wextra -Werror, ASan/UBSan)
+        shell: bash
+        run: |
+          chmod +x tests/run_host_tests.sh scripts/make_demo_flc.py scripts/gen_logo_asset.py
+          chmod +x tests/run_ofdm_and_cap_tests.sh
+          HOST_CC=gcc tests/run_host_tests.sh
+          HOST_CC=gcc tests/run_ofdm_and_cap_tests.sh

@@ -1,0 +1,26 @@
+tinkerglass-mod-falcon
+Copyright (c) 2026 Falcon Project Contributors
+
+Licensed under the GNU Affero General Public License v3.0 or later. See LICENSE.
+
+Adapted patterns (GUI-hide lease, VC8000D/VIDEO0 duss HAL call sequence, Back-key watcher)
+come from tinkerglass-mod-pcdisplay (AGPL-3.0-or-later, Copyright (c) 2026 Zuim), part of
+the tinkerglass platform for DJI Goggles 3.
+
+Required Section 7(b) notice: Built on the Tinkerglass platform and open Sparrow2/DSP
+ecosystem by toolya — https://toolya.dev.
+
+Receive-only Sparrow2 Cortex-M7 bare-metal firmware headers, linker scripts, RFIC/RXDFE
+control patterns, CEVA-XC DSP SDK/container/simulator, two-look RXDFE_POWER AGC, and
+thread/IRQ pinning patterns are copied and adapted (strictly RX-only, zero TX hardware
+access) with attribution under AGPL-3.0-or-later / MIT from:
+- earlynerd (0x796935) and OpenOFDM contributors (OpenOFDM & tinkerglass-mod-open-ofdm)
+- bkleiner (tinkerglass-mod-fpvos)
+- lukdmine and E420Z (Sparrow2/Goggles 3 research and platform contributions)
+
+third_party/falcon-link is copied unmodified from Falcon FPV (falcon-fpv, GPL-2.0,
+Copyright (C) 2026 Falcon Project Contributors); see third_party/falcon-link/FALCON_PIN.txt
+for the pinned upstream commit and file hashes.
+
+Not affiliated with, authorized, or endorsed by DJI. DJI, Goggles 3, and related product
+names are trademarks of SZ DJI Technology Co., Ltd.
